@@ -6,7 +6,7 @@ on:
 jobs:
   secure-rdp:
     runs-on: windows-latest
-    timeout-minutes: 3600
+    timeout-minutes: 300  # 5 hours timeout
 
     steps:
       - name: Configure Core RDP Settings
@@ -92,16 +92,27 @@ jobs:
           }
           Write-Host "TCP connectivity successful!"
 
-      - name: Maintain Connection
+      - name: Maintain Connection with Countdown
         run: |
           Write-Host "`n=== RDP ACCESS ==="
           Write-Host "Address: $env:TAILSCALE_IP"
           Write-Host "Username: RDP"
           Write-Host "Password: $(echo $env:RDP_CREDS)"
           Write-Host "==================`n"
+          Write-Host "⏰ This RDP will AUTO-CLOSE in 5 hours"
+          Write-Host "🕔 End Time: $((Get-Date).AddHours(5).ToString('hh:mm tt'))"
           
-          # Keep runner active indefinitely (or until manually cancelled)
-          while ($true) {
-              Write-Host "[$(Get-Date)] RDP Active - Use Ctrl+C in workflow to terminate"
-              Start-Sleep -Seconds 300
+          # 5 hours countdown
+          $endTime = (Get-Date).AddHours(5)
+          while ((Get-Date) -lt $endTime) {
+              $remaining = $endTime - (Get-Date)
+              $hours = [math]::Floor($remaining.TotalHours)
+              $minutes = $remaining.Minutes
+              $seconds = $remaining.Seconds
+              
+              Write-Host "[$(Get-Date)] RDP Active - Time remaining: ${hours}h ${minutes}m ${seconds}s"
+              Start-Sleep -Seconds 60  # 1 minute interval
           }
+          
+          Write-Host "🕔 5 hours completed - RDP session ending..."
+          Write-Host "✅ RDP session completed successfully"
